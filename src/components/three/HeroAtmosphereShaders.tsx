@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { motion, useTransform, type MotionValue } from 'motion/react'
-import { GodRays, SmokeRing } from '@paper-design/shaders-react'
+import { GodRays } from '@paper-design/shaders-react'
 
 class ShaderErrorBoundary extends Component<
   { children: ReactNode },
@@ -19,9 +19,11 @@ class ShaderErrorBoundary extends Component<
 }
 
 /**
- * Live Apache-2.0 Paper Shaders atmosphere layer layered under/over the studio flacon:
- * - Stage 2 (0.32 -> 0.74): Volumetric diagonal GodRays synced to sunbeam tilt.
- * - Stage 3 (0.64 -> 1.00): Swirling golden amber SmokeRing mist around the bottle.
+ * Real transparent-background VP9 Alpha (.webm, yuva420p) atmospheric video layers
+ * + Apache-2.0 Paper Shaders GodRays layered cleanly over the 96-frame hero film:
+ * - Floating transparent gold embers loop softly throughout the stage.
+ * - Volumetric diagonal GodRays swell during Beat 2 (profile tilt).
+ * - Transparent amber incense smoke video blooms around the bottle in Beats 2 & 3.
  */
 export function HeroAtmosphereShaders({
   smoothProgress,
@@ -34,61 +36,77 @@ export function HeroAtmosphereShaders({
   isCinematic: boolean
   reducedMotion: boolean
 }) {
-  const raysOpacity = useTransform(smoothProgress, [0.26, 0.44, 0.66, 0.8], [0, 0.55, 0.55, 0])
-  const smokeOpacity = useTransform(smoothProgress, [0.58, 0.78, 1], [0, 0.48, 0.52])
+  const raysOpacity = useTransform(smoothProgress, [0.24, 0.44, 0.64, 0.78], [0, 0.44, 0.44, 0])
+  const smokeOpacity = useTransform(smoothProgress, [0.35, 0.58, 0.85, 1], [0.08, 0.34, 0.58, 0.64])
+  const embersOpacity = useTransform(smoothProgress, [0, 0.5, 1], [0.42, 0.52, 0.46])
 
   if (reducedMotion) {
     return null
   }
 
   return (
-    <ShaderErrorBoundary>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[11] overflow-hidden mix-blend-screen"
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[11] overflow-hidden"
+    >
+      {/* Real transparent-background VP9 alpha video: floating champagne gold embers */}
+      <motion.div
+        style={isCinematic ? { opacity: embersOpacity } : { opacity: 0.45 }}
+        className="absolute inset-0 mix-blend-screen"
       >
-        {/* Beat 2: Diagonal Volumetric Sunbeams */}
+        <video
+          src="/videos/gold-embers-alpha.webm"
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="h-full w-full object-cover"
+        />
+      </motion.div>
+
+      {/* Beat 2: Diagonal Volumetric Sunbeams */}
+      <ShaderErrorBoundary>
         <motion.div
-          style={isCinematic ? { opacity: raysOpacity } : { opacity: activeBeat === 1 ? 0.52 : 0 }}
-          className="absolute inset-0"
+          style={isCinematic ? { opacity: raysOpacity } : { opacity: activeBeat === 1 ? 0.42 : 0 }}
+          className="absolute inset-0 mix-blend-screen"
         >
           <GodRays
             colorBack="#00000000"
             colorBloom="#d4af7a"
-            colors={['#e8cda045', '#d4af7a30', '#fff4dc28', '#b8864b22']}
+            colors={['#e8cda042', '#d4af7a2c', '#fff4dc22', '#b8864b1c']}
             offsetX={-0.68}
             offsetY={-0.72}
-            density={0.34}
+            density={0.32}
             spotty={0.28}
             midSize={0.24}
-            midIntensity={0.46}
-            intensity={0.68}
-            bloom={0.42}
+            midIntensity={0.44}
+            intensity={0.65}
+            bloom={0.4}
             speed={0.42}
             scale={1.08}
             style={{ width: '100%', height: '100%' }}
           />
         </motion.div>
+      </ShaderErrorBoundary>
 
-        {/* Beat 3: Swirling Amber Silk Smoke Around Finale Bottle */}
-        <motion.div
-          style={isCinematic ? { opacity: smokeOpacity } : { opacity: activeBeat === 2 ? 0.48 : 0 }}
-          className="absolute inset-0"
-        >
-          <SmokeRing
-            colorBack="#00000000"
-            colors={['#e8cda0', '#c79752', '#704b20']}
-            noiseScale={2.6}
-            noiseIterations={6}
-            radius={0.34}
-            thickness={0.58}
-            innerShape={0.78}
-            scale={0.95}
-            speed={0.38}
-            style={{ width: '100%', height: '100%' }}
-          />
-        </motion.div>
-      </div>
-    </ShaderErrorBoundary>
+      {/* Real transparent-background VP9 alpha video: billowing champagne-amber smoke */}
+      <motion.div
+        style={
+          isCinematic
+            ? { opacity: smokeOpacity }
+            : { opacity: activeBeat === 2 ? 0.6 : activeBeat === 1 ? 0.3 : 0.08 }
+        }
+        className="absolute inset-0 mix-blend-screen"
+      >
+        <video
+          src="/videos/amber-smoke-alpha.webm"
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="h-full w-full object-cover object-bottom"
+        />
+      </motion.div>
+    </div>
   )
 }

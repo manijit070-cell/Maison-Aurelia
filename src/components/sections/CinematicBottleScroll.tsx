@@ -81,7 +81,7 @@ export function CinematicBottleScroll({
     const rect = stageRef.current.getBoundingClientRect()
     const stageTop = window.scrollY + rect.top
     const scrollable = Math.max(stageRef.current.offsetHeight - window.innerHeight, 0)
-    const fracs = [0.0, 0.58, 0.96] as const
+    const fracs = [0.0, 0.54, 0.88] as const
     scrollToY(stageTop + scrollable * fracs[beat], reducedMotion)
   }
 
