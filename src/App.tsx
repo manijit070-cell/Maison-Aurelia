@@ -18,6 +18,7 @@ import { SearchAndOrdersModals } from './components/modals/SearchAndOrdersModals
 import { ClientPreviewStudio } from './components/modals/ClientPreviewStudio'
 import { ScrollProgressThread } from './components/ui/MotionPrimitives'
 import { LUXURY_EASE, LUXURY_SPRING } from './lib/motionTokens'
+import { mountLenisScroll } from './lib/lenisScroll'
 import { useAtelierStore } from './store/useAtelierStore'
 import type { AtelierTabId } from './types/perfume'
 
@@ -79,6 +80,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-atelier-theme', atelierTheme)
   }, [atelierTheme])
+
+  useEffect(() => {
+    return mountLenisScroll(!systemReduced && motionProfile === 'cinematic')
+  }, [systemReduced, motionProfile])
 
   useEffect(() => {
     const onHashOrPop = () => syncTabFromHash()

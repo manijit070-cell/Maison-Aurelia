@@ -117,13 +117,13 @@ export function Navbar({ reducedMotion = false }: { reducedMotion?: boolean }) {
     <header className="sticky top-0 z-40 w-full">
       {/* Editorial Announcement Bar */}
       <div className="border-b border-[var(--ma-border)] bg-[var(--ma-bg-alt)]/95 px-3 py-1.5 text-center backdrop-blur-md">
-        <p className="font-mono-index flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[9px] uppercase tracking-[0.18em] text-[var(--ma-muted)] sm:text-[10px]">
-          <span className="inline-flex items-center gap-1.5 text-[var(--ma-accent-strong)]">
-            <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+        <p className="font-mono-index flex items-center justify-center gap-x-2 text-[8.5px] uppercase tracking-[0.14em] text-[var(--ma-muted)] sm:gap-x-3 sm:text-[10px] sm:tracking-[0.18em]">
+          <span className="inline-flex items-center gap-1 truncate text-[var(--ma-accent-strong)]">
+            <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
             Complimentary 2 × 2ml Sample Vials With Every Flacon
           </span>
           <span className="hidden opacity-40 sm:inline">•</span>
-          <span className="hidden sm:inline">Code AURELIA10 for 10% Off</span>
+          <span className="hidden whitespace-nowrap sm:inline">Code AURELIA10 for 10% Off</span>
         </p>
       </div>
 
@@ -160,10 +160,10 @@ export function Navbar({ reducedMotion = false }: { reducedMotion?: boolean }) {
                 </svg>
               </span>
               <div className="flex flex-col leading-none">
-                <span className="font-serif-display text-lg font-semibold tracking-[0.06em] text-[var(--ma-text)] sm:text-xl">
+                <span className="font-serif-display whitespace-nowrap text-base font-semibold tracking-[0.06em] text-[var(--ma-text)] sm:text-lg xl:text-xl">
                   MAISON AURELIA
                 </span>
-                <span className="font-mono-index hidden text-[9px] uppercase tracking-[0.24em] text-[var(--ma-muted)] sm:block">
+                <span className="font-mono-index hidden whitespace-nowrap text-[8.5px] uppercase tracking-[0.22em] text-[var(--ma-muted)] sm:block">
                   Haute Parfumerie
                 </span>
               </div>
@@ -185,7 +185,7 @@ export function Navbar({ reducedMotion = false }: { reducedMotion?: boolean }) {
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => selectTab(item.tab)}
                   onKeyDown={(e) => handleTabKeyDown(e, item.tab)}
-                  className={`relative cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide transition-colors ${
+                  className={`relative cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-medium tracking-wide transition-colors xl:px-3.5 xl:text-xs ${
                     isActive
                       ? 'text-[var(--ma-contrast-text)]'
                       : 'text-[var(--ma-muted)] hover:text-[var(--ma-text)]'

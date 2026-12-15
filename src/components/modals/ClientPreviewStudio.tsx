@@ -64,7 +64,7 @@ export function ClientPreviewStudio({ reducedMotion = false }: { reducedMotion?:
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-label="Open Client Design & Animation Sample Studio"
-        className="atelier-nav-bar fixed bottom-5 left-5 z-40 inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[11px] font-semibold text-[var(--ma-text)] transition-transform hover:-translate-y-0.5"
+        className="atelier-nav-bar fixed bottom-5 left-5 z-40 hidden cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[11px] font-semibold text-[var(--ma-text)] transition-transform hover:-translate-y-0.5 sm:inline-flex"
       >
         <Palette className="h-3.5 w-3.5 text-[var(--ma-accent)]" />
         <span className="hidden sm:inline">Client Samples</span>

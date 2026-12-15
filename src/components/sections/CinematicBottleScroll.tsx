@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import {
   motion,
   useMotionValueEvent,
@@ -11,7 +11,15 @@ import { FRAGRANCES, formatINR } from '../../data/fragrances'
 import { useAtelierStore } from '../../store/useAtelierStore'
 import { ScrollVideoCanvas } from '../three/ScrollVideoCanvas'
 import { SNAPPY_SPRING } from '../../lib/motionTokens'
+import { scrollToY } from '../../lib/lenisScroll'
+import { BlurFade } from '../ui/BlurFade'
 import { AtelierReveal, SpotlightSurface } from '../ui/MotionPrimitives'
+
+const LazyHeroAtmosphereShaders = lazy(() =>
+  import('../three/HeroAtmosphereShaders').then((m) => ({
+    default: m.HeroAtmosphereShaders,
+  })),
+)
 
 const FLAGSHIP = FRAGRANCES[1] // N° 02 Oud Impérial — showcased as AURELIA NOIR
 
@@ -74,10 +82,7 @@ export function CinematicBottleScroll({
     const stageTop = window.scrollY + rect.top
     const scrollable = Math.max(stageRef.current.offsetHeight - window.innerHeight, 0)
     const fracs = [0.0, 0.58, 0.96] as const
-    window.scrollTo({
-      top: stageTop + scrollable * fracs[beat],
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    })
+    scrollToY(stageTop + scrollable * fracs[beat], reducedMotion)
   }
 
   return (
@@ -87,16 +92,27 @@ export function CinematicBottleScroll({
         ref={stageRef}
         aria-label="Aurelia Noir interactive scroll sequence"
         className={`relative bg-[#060508] text-[#f5efe6] ${
-          isCinematic ? 'h-[290vh]' : 'h-[calc(100svh-80px)]'
+          isCinematic ? 'h-[300vh]' : 'h-[calc(100svh-92px)] md:h-[calc(100svh-104px)]'
         }`}
       >
-        <div className="sticky top-[80px] h-[calc(100svh-80px)] w-full overflow-hidden bg-[#060508]">
-          {/* CRISP 60FPS FULL-RES CANVAS SCRUBBER */}
+        <div className="sticky top-[92px] h-[calc(100svh-92px)] w-full overflow-hidden bg-[#060508] md:top-[104px] md:h-[calc(100svh-104px)]">
+          {/* CRISP 60FPS FULL-RES CANVAS SCRUBBER + LIVE WEBGL SHADER ATMOSPHERE */}
           <ScrollVideoCanvas
             scrollProgressRef={scrollNumericRef}
             activeBeat={activeBeat}
             isCinematic={isCinematic}
+            reducedMotion={reducedMotion}
           />
+          {!reducedMotion ? (
+            <Suspense fallback={null}>
+              <LazyHeroAtmosphereShaders
+                smoothProgress={smoothProgress}
+                activeBeat={activeBeat}
+                isCinematic={isCinematic}
+                reducedMotion={reducedMotion}
+              />
+            </Suspense>
+          ) : null}
 
           {/* Subtle Bottom Readability Scrim */}
           <div
@@ -173,7 +189,7 @@ export function CinematicBottleScroll({
                 ? { opacity: stageOneOpacity, y: stageOneY }
                 : { opacity: activeBeat === 0 ? 1 : 0 }
             }
-            className="pointer-events-none absolute inset-x-0 bottom-14 z-20 flex flex-col items-center px-4 text-center md:bottom-8"
+            className="pointer-events-none absolute inset-x-0 bottom-16 z-20 flex flex-col items-center px-4 text-center md:bottom-10"
           >
             <p className="font-mono-index text-[9px] uppercase tracking-[0.26em] text-[#e8cda0] sm:text-[11px]">
               The New Fragrance
@@ -200,11 +216,11 @@ export function CinematicBottleScroll({
               activeBeat === 2 ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
-            <h2 className="font-serif-display text-3xl font-semibold leading-[1.06] tracking-[0.04em] text-[#f7f2ea] xl:text-4xl">
-              AURELIA NOIR -
+            <h2 className="font-serif-display whitespace-nowrap text-3xl font-semibold leading-[1.06] tracking-[0.04em] text-[#f7f2ea] xl:text-4xl">
+              AURELIA NOIR
             </h2>
-            <p className="font-serif-display mt-0.5 text-lg font-normal tracking-[0.14em] text-white/80 xl:text-xl">
-              - EXTRAIT DE PARFUM
+            <p className="font-serif-display mt-1 whitespace-nowrap text-base font-normal tracking-[0.18em] text-white/80 xl:text-lg">
+              EXTRAIT DE PARFUM
             </p>
 
             <div className="my-4 flex items-center">
@@ -442,14 +458,14 @@ export function CinematicBottleScroll({
       <section className="relative border-t border-[var(--ma-border)] bg-[var(--ma-bg-alt)]/90 px-4 py-10 backdrop-blur-md sm:px-6 lg:px-8 lg:py-14">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
+            <BlurFade reducedMotion={reducedMotion} direction="up" offset={10}>
               <p className="font-mono-index text-[10px] uppercase tracking-[0.22em] text-[var(--ma-accent)]">
                 Explore Dedicated Chambers
               </p>
               <h2 className="font-serif-display mt-1 text-2xl font-semibold text-[var(--ma-text)] sm:text-3xl">
                 Continue into the Atelier.
               </h2>
-            </div>
+            </BlurFade>
             <button
               type="button"
               onClick={() => setActiveTab('collection')}
