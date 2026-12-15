@@ -17,9 +17,9 @@ export function mountLenisScroll(enabled: boolean): () => void {
   }
 
   const lenis = new Lenis({
-    lerp: 0.085,
+    lerp: 0.14,
     smoothWheel: true,
-    wheelMultiplier: 0.92,
+    wheelMultiplier: 1.0,
   })
 
   activeLenis = lenis

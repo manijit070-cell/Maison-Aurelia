@@ -5,8 +5,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 export const TOTAL_FRAMES = 174;
-export const INITIAL_UNLOCK_FRAMES = 35;
-const STAGE2_BATCH_SIZE = 6;
+export const INITIAL_UNLOCK_FRAMES = 38;
+const STAGE2_BATCH_SIZE = 10;
 const SOURCE_TOP_TRIM = 4;
 
 function getFramePath(index: number): string {
@@ -15,8 +15,40 @@ function getFramePath(index: number): string {
   return `/frames/frame_${num}.webp`;
 }
 
+/**
+ * Interleaves frame indices so Stage 1 preloads full 0%..100% keyframe coverage first,
+ * eliminating slow-scroll stalls across later scroll chapters while Stage 2 fills in gaps.
+ */
+function buildInterleavedLoadOrder(): number[] {
+  const seen = new Set<number>();
+  const order: number[] = [];
+
+  const push = (idx: number) => {
+    if (idx >= 0 && idx < TOTAL_FRAMES && !seen.has(idx)) {
+      seen.add(idx);
+      order.push(idx);
+    }
+  };
+
+  // Immediate hero start + closing keyframe
+  for (let i = 0; i <= 10; i++) push(i);
+  push(TOTAL_FRAMES - 1);
+
+  // Coarse 5-frame stride across the entire 174-frame sequence (~35 more key frames)
+  for (let i = 0; i < TOTAL_FRAMES; i += 5) push(i);
+
+  // Mid-stride (every 2nd frame) then remaining fill
+  for (let i = 0; i < TOTAL_FRAMES; i += 2) push(i);
+  for (let i = 0; i < TOTAL_FRAMES; i++) push(i);
+
+  return order;
+}
+
 export interface ScrollVideoCanvasProps {
   stageRef: React.RefObject<HTMLElement | null>;
+  openingOverlayRef?: React.RefObject<HTMLDivElement | null>;
+  leftOverlayRef?: React.RefObject<HTMLDivElement | null>;
+  rightOverlayRef?: React.RefObject<HTMLDivElement | null>;
   reducedMotion: boolean;
   onChapterChange?: (chapter: number) => void;
   onLoadProgress?: (loadedCount: number, totalCount: number, isReady: boolean) => void;
@@ -24,6 +56,9 @@ export interface ScrollVideoCanvasProps {
 
 export function ScrollVideoCanvas({
   stageRef,
+  openingOverlayRef,
+  leftOverlayRef,
+  rightOverlayRef,
   reducedMotion,
   onChapterChange,
   onLoadProgress,
@@ -96,33 +131,33 @@ export function ScrollVideoCanvas({
       const sh = ih - SOURCE_TOP_TRIM;
 
       const isMobile = cw < 768;
-      // Preserve full horizontal composition without over-zooming on mobile or clipping side HUDs on desktop
+      // Mobile: showcase center flacon sharply above the bottom card without over-zooming
+      // Desktop: keep full frame uncropped with natural obsidian blending into side interactive panels
       const scale = isMobile
-        ? Math.min(cw / sw, (ch * 0.56) / sh)
-        : Math.min(cw / sw, (ch * 0.92) / sh);
+        ? Math.min((cw * 1.08) / sw, (ch * 0.50) / sh)
+        : Math.min(cw / sw, (ch * 0.94) / sh);
 
       const dw = sw * scale;
       const dh = sh * scale;
       const dx = (cw - dw) * 0.5;
-      const dy = isMobile ? Math.max(76, (ch * 0.58 - dh) * 0.5) : (ch - dh) * 0.5;
+      const dy = isMobile ? Math.max(24, (ch * 0.44 - dh) * 0.5) : (ch - dh) * 0.5;
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, SOURCE_TOP_TRIM, sw, sh, dx, dy, dw, dh);
 
-      // Soft top/bottom vignette feather so frame edges merge seamlessly into #070608
-      const feather = Math.max(18, dh * 0.08);
-      const topGrad = ctx.createLinearGradient(0, dy, 0, dy + feather);
+      const featherY = Math.max(16, dh * 0.06);
+      const topGrad = ctx.createLinearGradient(0, dy, 0, dy + featherY);
       topGrad.addColorStop(0, 'rgba(7, 6, 8, 1)');
       topGrad.addColorStop(1, 'rgba(7, 6, 8, 0)');
       ctx.fillStyle = topGrad;
-      ctx.fillRect(dx, dy, dw, feather);
+      ctx.fillRect(Math.max(0, dx), dy, dw, featherY);
 
-      const bottomGrad = ctx.createLinearGradient(0, dy + dh - feather, 0, dy + dh);
+      const bottomGrad = ctx.createLinearGradient(0, dy + dh - featherY, 0, dy + dh);
       bottomGrad.addColorStop(0, 'rgba(7, 6, 8, 0)');
       bottomGrad.addColorStop(1, 'rgba(7, 6, 8, 1)');
       ctx.fillStyle = bottomGrad;
-      ctx.fillRect(dx, dy + dh - feather, dw, feather);
+      ctx.fillRect(Math.max(0, dx), dy + dh - featherY, dw, featherY);
     };
 
     const loadSingleFrame = (idx: number): Promise<void> =>
@@ -139,17 +174,27 @@ export function ScrollVideoCanvas({
         const img = new Image();
         img.decoding = 'async';
         img.onload = () => {
-          if (!cancelled) {
-            images[idx] = img;
+          if (cancelled) {
+            resolve();
+            return;
           }
-          resolve();
+          const finalize = () => {
+            if (!cancelled) {
+              images[idx] = img;
+            }
+            resolve();
+          };
+          if (typeof img.decode === 'function') {
+            img.decode().then(finalize, finalize);
+          } else {
+            finalize();
+          }
         };
         img.onerror = () => resolve();
         img.src = getFramePath(idx);
       });
 
     let loadedCount = 0;
-    let initialReady = false;
 
     const handleResize = () => {
       const activeIdx = drawnFrameRef.current >= 0 ? drawnFrameRef.current : 0;
@@ -172,75 +217,81 @@ export function ScrollVideoCanvas({
       };
     }
 
-    const startSequentialLoader = async () => {
-      // Stage 1: Load initial unlock frames (0..34) for fast interactive unlock
-      const stage1BatchSize = 6;
-      for (let start = 0; start < INITIAL_UNLOCK_FRAMES; start += stage1BatchSize) {
+    const loadOrder = buildInterleavedLoadOrder();
+
+    const startInterleavedLoader = async () => {
+      // Stage 1: Unlock full timeline keyframe skeleton quickly
+      const stage1Slice = loadOrder.slice(0, INITIAL_UNLOCK_FRAMES);
+      const stage1Batch = 8;
+      for (let i = 0; i < stage1Slice.length; i += stage1Batch) {
         if (cancelled) return;
-        const end = Math.min(INITIAL_UNLOCK_FRAMES, start + stage1BatchSize);
-        const batch: Promise<void>[] = [];
-        for (let i = start; i < end; i++) {
-          batch.push(
-            loadSingleFrame(i).then(() => {
+        const chunk = stage1Slice.slice(i, i + stage1Batch);
+        await Promise.all(
+          chunk.map((idx) =>
+            loadSingleFrame(idx).then(() => {
               loadedCount += 1;
-              if (i === 0 && !cancelled) {
+              if (idx === 0 && !cancelled) {
                 drawnFrameRef.current = 0;
                 drawFrame(0);
               }
             })
-          );
-        }
-        await Promise.all(batch);
+          )
+        );
         if (!cancelled) {
           onLoadProgressRef.current?.(loadedCount, TOTAL_FRAMES, false);
         }
       }
 
       if (cancelled) return;
-      initialReady = true;
       const currentTarget = drawnFrameRef.current >= 0 ? drawnFrameRef.current : 0;
       drawFrame(currentTarget);
       onLoadProgressRef.current?.(loadedCount, TOTAL_FRAMES, true);
 
-      // Stage 2: Stream remaining frames in batches of 6 in the background
-      for (let start = INITIAL_UNLOCK_FRAMES; start < TOTAL_FRAMES; start += STAGE2_BATCH_SIZE) {
+      // Stage 2: Rapidly hydrate all interstitial frames in parallel batches
+      for (let i = INITIAL_UNLOCK_FRAMES; i < loadOrder.length; i += STAGE2_BATCH_SIZE) {
         if (cancelled) return;
-        const end = Math.min(TOTAL_FRAMES, start + STAGE2_BATCH_SIZE);
-        const batch: Promise<void>[] = [];
-        for (let i = start; i < end; i++) {
-          batch.push(
-            loadSingleFrame(i).then(() => {
+        const chunk = loadOrder.slice(i, i + STAGE2_BATCH_SIZE);
+        await Promise.all(
+          chunk.map((idx) =>
+            loadSingleFrame(idx).then(() => {
               loadedCount += 1;
             })
-          );
-        }
-        await Promise.all(batch);
+          )
+        );
         if (!cancelled) {
-          onLoadProgressRef.current?.(loadedCount, TOTAL_FRAMES, initialReady);
-          // Redraw active frame if user scrubbed onto a frame that just finished decoding
-          if (drawnFrameRef.current >= start && drawnFrameRef.current < end) {
+          onLoadProgressRef.current?.(loadedCount, TOTAL_FRAMES, true);
+          if (chunk.includes(drawnFrameRef.current)) {
             drawFrame(drawnFrameRef.current);
           }
         }
       }
     };
 
-    void startSequentialLoader();
+    void startInterleavedLoader();
 
     const triggerEl = stageRef.current;
     const gsapCtx = triggerEl
       ? gsap.context(() => {
+          const openingEl = openingOverlayRef?.current ?? null;
+          const leftEl = leftOverlayRef?.current ?? null;
+          const rightEl = rightOverlayRef?.current ?? null;
+
+          if (openingEl) gsap.set(openingEl, { autoAlpha: 1, y: 0 });
+          if (leftEl) gsap.set(leftEl, { autoAlpha: 0, x: -42 });
+          if (rightEl) gsap.set(rightEl, { autoAlpha: 0, x: 42 });
+
           const frameProxy = { frame: 0 };
+          // scrub: true gives immediate 1:1 tracking with Lenis inertia — eliminating slow-scroll sticking
           const tl = gsap.timeline({
             scrollTrigger: {
               trigger: triggerEl,
               start: 'top top',
               end: 'bottom bottom',
-              scrub: 0.75,
+              scrub: true,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
                 const p = self.progress;
-                const nextChapter = p < 0.25 ? 1 : p < 0.55 ? 2 : p < 0.82 ? 3 : 4;
+                const nextChapter = p < 0.25 ? 1 : p < 0.50 ? 2 : p < 0.80 ? 3 : 4;
                 if (nextChapter !== lastChapterRef.current) {
                   lastChapterRef.current = nextChapter;
                   onChapterChangeRef.current?.(nextChapter);
@@ -249,18 +300,63 @@ export function ScrollVideoCanvas({
             },
           });
 
-          tl.to(frameProxy, {
-            frame: TOTAL_FRAMES - 1,
-            duration: 100,
-            ease: 'none',
-            onUpdate: () => {
-              const target = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(frameProxy.frame)));
-              if (target !== drawnFrameRef.current) {
-                drawnFrameRef.current = target;
-                drawFrame(target);
-              }
+          // Master 0 -> 173 video scrub across 100 timeline units
+          tl.to(
+            frameProxy,
+            {
+              frame: TOTAL_FRAMES - 1,
+              duration: 100,
+              ease: 'none',
+              onUpdate: () => {
+                const target = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(frameProxy.frame)));
+                if (target !== drawnFrameRef.current) {
+                  drawnFrameRef.current = target;
+                  drawFrame(target);
+                }
+              },
             },
-          });
+            0
+          );
+
+          // Choreographed interactive UI overlays synced to video beats (zero React re-renders)
+          if (openingEl) {
+            tl.to(
+              openingEl,
+              {
+                autoAlpha: 0,
+                y: -26,
+                duration: 14,
+                ease: 'power2.out',
+              },
+              14
+            );
+          }
+
+          if (rightEl) {
+            tl.to(
+              rightEl,
+              {
+                autoAlpha: 1,
+                x: 0,
+                duration: 18,
+                ease: 'power2.out',
+              },
+              22
+            );
+          }
+
+          if (leftEl) {
+            tl.to(
+              leftEl,
+              {
+                autoAlpha: 1,
+                x: 0,
+                duration: 18,
+                ease: 'power2.out',
+              },
+              42
+            );
+          }
         }, stageRef)
       : null;
 
@@ -269,7 +365,7 @@ export function ScrollVideoCanvas({
       window.removeEventListener('resize', handleResize);
       gsapCtx?.revert();
     };
-  }, [stageRef, reducedMotion]);
+  }, [stageRef, openingOverlayRef, leftOverlayRef, rightOverlayRef, reducedMotion]);
 
   return (
     <canvas
