@@ -7,7 +7,7 @@ gsap.registerPlugin(ScrollTrigger);
 export const TOTAL_FRAMES = 174;
 export const INITIAL_UNLOCK_FRAMES = 38;
 const STAGE2_BATCH_SIZE = 10;
-const SOURCE_TOP_TRIM = 4;
+const SOURCE_TOP_TRIM = 2;
 
 function getFramePath(index: number): string {
   const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, index));
@@ -30,14 +30,10 @@ function buildInterleavedLoadOrder(): number[] {
     }
   };
 
-  // Immediate hero start + closing keyframe
   for (let i = 0; i <= 10; i++) push(i);
   push(TOTAL_FRAMES - 1);
 
-  // Coarse 5-frame stride across the entire 174-frame sequence (~35 more key frames)
   for (let i = 0; i < TOTAL_FRAMES; i += 5) push(i);
-
-  // Mid-stride (every 2nd frame) then remaining fill
   for (let i = 0; i < TOTAL_FRAMES; i += 2) push(i);
   for (let i = 0; i < TOTAL_FRAMES; i++) push(i);
 
@@ -117,7 +113,7 @@ export function ScrollVideoCanvas({
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#070608';
+      ctx.fillStyle = '#0e0b10';
       ctx.fillRect(0, 0, cw, ch);
 
       const img = findNearestLoaded(targetIndex);
@@ -131,33 +127,35 @@ export function ScrollVideoCanvas({
       const sh = ih - SOURCE_TOP_TRIM;
 
       const isMobile = cw < 768;
-      // Mobile: showcase center flacon sharply above the bottom card without over-zooming
-      // Desktop: keep full frame uncropped with natural obsidian blending into side interactive panels
+      // Full-bleed cover on desktop (100vw x 100dvh edge-to-edge); clean panoramic mobile cover preserving bottle & splash
       const scale = isMobile
-        ? Math.min((cw * 1.08) / sw, (ch * 0.50) / sh)
-        : Math.min(cw / sw, (ch * 0.94) / sh);
+        ? Math.max(cw / sw, (ch * 0.66) / sh)
+        : Math.max(cw / sw, ch / sh);
 
       const dw = sw * scale;
       const dh = sh * scale;
-      const dx = (cw - dw) * 0.5;
-      const dy = isMobile ? Math.max(24, (ch * 0.44 - dh) * 0.5) : (ch - dh) * 0.5;
+
+      // Dynamic horizontal focal bias tracks bottle shift smoothly on narrow screens (0.50 -> 0.55)
+      const progressRatio = targetIndex / (TOTAL_FRAMES - 1);
+      const focalX = isMobile ? 0.50 + 0.05 * Math.min(1, progressRatio * 1.8) : 0.5;
+      const dx = (cw - dw) * focalX;
+      const dy = isMobile ? Math.min(0, (ch * 0.72 - dh) * 0.5) : (ch - dh) * 0.5;
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, SOURCE_TOP_TRIM, sw, sh, dx, dy, dw, dh);
 
-      const featherY = Math.max(16, dh * 0.06);
-      const topGrad = ctx.createLinearGradient(0, dy, 0, dy + featherY);
-      topGrad.addColorStop(0, 'rgba(7, 6, 8, 1)');
-      topGrad.addColorStop(1, 'rgba(7, 6, 8, 0)');
-      ctx.fillStyle = topGrad;
-      ctx.fillRect(Math.max(0, dx), dy, dw, featherY);
-
-      const bottomGrad = ctx.createLinearGradient(0, dy + dh - featherY, 0, dy + dh);
-      bottomGrad.addColorStop(0, 'rgba(7, 6, 8, 0)');
-      bottomGrad.addColorStop(1, 'rgba(7, 6, 8, 1)');
-      ctx.fillStyle = bottomGrad;
-      ctx.fillRect(Math.max(0, dx), dy + dh - featherY, dw, featherY);
+      // Gentle mobile lower-edge melt into full-screen translucent dock only when cover stops above ch
+      if (isMobile && dy + dh < ch) {
+        const yEnd = dy + dh;
+        const fadeH = Math.max(40, dh * 0.14);
+        const melt = ctx.createLinearGradient(0, yEnd - fadeH, 0, ch);
+        melt.addColorStop(0, 'rgba(14, 11, 16, 0)');
+        melt.addColorStop(0.65, 'rgba(14, 11, 16, 0.85)');
+        melt.addColorStop(1, 'rgba(14, 11, 16, 1)');
+        ctx.fillStyle = melt;
+        ctx.fillRect(0, yEnd - fadeH, cw, ch - (yEnd - fadeH));
+      }
     };
 
     const loadSingleFrame = (idx: number): Promise<void> =>
@@ -220,7 +218,6 @@ export function ScrollVideoCanvas({
     const loadOrder = buildInterleavedLoadOrder();
 
     const startInterleavedLoader = async () => {
-      // Stage 1: Unlock full timeline keyframe skeleton quickly
       const stage1Slice = loadOrder.slice(0, INITIAL_UNLOCK_FRAMES);
       const stage1Batch = 8;
       for (let i = 0; i < stage1Slice.length; i += stage1Batch) {
@@ -247,7 +244,6 @@ export function ScrollVideoCanvas({
       drawFrame(currentTarget);
       onLoadProgressRef.current?.(loadedCount, TOTAL_FRAMES, true);
 
-      // Stage 2: Rapidly hydrate all interstitial frames in parallel batches
       for (let i = INITIAL_UNLOCK_FRAMES; i < loadOrder.length; i += STAGE2_BATCH_SIZE) {
         if (cancelled) return;
         const chunk = loadOrder.slice(i, i + STAGE2_BATCH_SIZE);
@@ -281,7 +277,6 @@ export function ScrollVideoCanvas({
           if (rightEl) gsap.set(rightEl, { autoAlpha: 0, x: 42 });
 
           const frameProxy = { frame: 0 };
-          // scrub: true gives immediate 1:1 tracking with Lenis inertia — eliminating slow-scroll sticking
           const tl = gsap.timeline({
             scrollTrigger: {
               trigger: triggerEl,
@@ -300,7 +295,6 @@ export function ScrollVideoCanvas({
             },
           });
 
-          // Master 0 -> 173 video scrub across 100 timeline units
           tl.to(
             frameProxy,
             {
@@ -318,7 +312,6 @@ export function ScrollVideoCanvas({
             0
           );
 
-          // Choreographed interactive UI overlays synced to video beats (zero React re-renders)
           if (openingEl) {
             tl.to(
               openingEl,
@@ -371,7 +364,7 @@ export function ScrollVideoCanvas({
     <canvas
       ref={canvasRef}
       aria-label="Aura Noir bottle scroll animation canvas"
-      className="block h-full w-full select-none bg-[#070608]"
+      className="block h-full w-full select-none bg-[#0e0b10]"
     />
   );
 }

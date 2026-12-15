@@ -87,15 +87,15 @@ export function CinematicBottleScroll({
 
   return (
     <div>
-      {/* Isolated 174-Frame Video Stage + Interactive Scroll-Choreographed Overlays */}
+      {/* Full-Screen 174-Frame Video Stage with Transparent Scroll-Choreographed Interactive Overlays */}
       <section
         ref={stageRef}
         aria-label="Aura Noir bottle scroll film"
-        className={`relative w-full bg-[#070608] ${
+        className={`relative w-full bg-[#0e0b10] ${
           isStaticMode ? 'h-[100dvh]' : 'h-[360vh]'
         }`}
       >
-        <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#070608]">
+        <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#0e0b10]">
           {/* Stage-1 Frame Preloader Hairline */}
           {!loadState.ready && !isStaticMode && (
             <div
@@ -109,7 +109,7 @@ export function CinematicBottleScroll({
             </div>
           )}
 
-          {/* Pure Animation Layer (zero baked UI buttons, sliders, or cursors) */}
+          {/* Full-Bleed Animation Layer (zero black perimeter vignette) */}
           <ScrollVideoCanvas
             stageRef={stageRef}
             openingOverlayRef={openingOverlayRef}
@@ -122,34 +122,34 @@ export function CinematicBottleScroll({
             }
           />
 
-          {/* Subtle Loader Status Badge */}
+          {/* Subtle Transparent Loader Status Pill */}
           {!loadState.ready && !isStaticMode && (
-            <div className="pointer-events-none absolute bottom-5 left-5 z-20 rounded-full border border-white/15 bg-black/60 px-3 py-1 backdrop-blur-md">
+            <div className="pointer-events-none absolute bottom-5 left-5 z-20 rounded-full border border-white/20 bg-black/25 px-3 py-1 backdrop-blur-md">
               <span className="font-mono-index text-[10px] uppercase tracking-[0.18em] text-[#e5cfac]">
                 Buffering Film · {unlockPercent}%
               </span>
             </div>
           )}
 
-          {/* DESKTOP LAYER 1: Opening Splash Title Lockup (fades smoothly out during transition) */}
+          {/* DESKTOP LAYER 1: Transparent Opening Title Lockup */}
           {!isStaticMode && (
             <div
               ref={openingOverlayRef}
-              className="pointer-events-none absolute inset-x-0 bottom-[13%] z-20 hidden flex-col items-center text-center md:flex"
+              className="pointer-events-none absolute inset-x-0 bottom-[13%] z-20 hidden flex-col items-center bg-transparent text-center [text-shadow:0_2px_18px_rgba(0,0,0,0.75)] md:flex"
             >
-              <p className="font-mono-index text-[11px] uppercase tracking-[0.38em] text-white/75">
+              <p className="font-mono-index text-[11px] uppercase tracking-[0.38em] text-white/85">
                 The New Fragrance
               </p>
               <h1 className="font-serif-display mt-1 text-5xl font-medium tracking-[0.06em] text-white lg:text-6xl">
                 AURA NOIR
               </h1>
-              <p className="mt-1 text-xs uppercase tracking-[0.34em] text-[#e5cfac]/90">
+              <p className="mt-1 text-xs uppercase tracking-[0.34em] text-[#f0d8ab]">
                 Eau de Parfum
               </p>
               <button
                 type="button"
                 onClick={() => jumpToChapter(0.62)}
-                className="pointer-events-auto mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-4 py-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white/80 backdrop-blur-md transition-colors hover:border-[#e5cfac]/60 hover:text-[#f4dfb0]"
+                className="pointer-events-auto mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-4 py-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white/90 backdrop-blur-sm transition-colors hover:border-[#e5cfac]/70 hover:bg-white/[0.12] hover:text-[#f4dfb0]"
               >
                 <span>Scroll to Unveil</span>
                 <ChevronDown className="h-3.5 w-3.5 animate-bounce" />
@@ -157,39 +157,38 @@ export function CinematicBottleScroll({
             </div>
           )}
 
-          {/* DESKTOP LAYER 2: Left Signature Story + Interactive ORDER NOW Button */}
+          {/* DESKTOP LAYER 2: Transparent Left Story & Interactive ORDER NOW CTA */}
           <div
             ref={isStaticMode ? undefined : leftOverlayRef}
-            className={`absolute top-1/2 left-[4%] z-20 hidden w-[320px] -translate-y-1/2 lg:left-[6%] lg:w-[360px] md:block ${
+            className={`absolute top-1/2 left-[4%] z-20 hidden w-[320px] -translate-y-1/2 bg-transparent [text-shadow:0_2px_16px_rgba(0,0,0,0.72)] lg:left-[6%] lg:w-[360px] md:block ${
               isStaticMode ? 'opacity-100' : ''
             }`}
           >
             <h2 className="font-serif-display text-4xl leading-none font-medium tracking-[0.04em] text-white lg:text-5xl">
               AURA NOIR -
             </h2>
-            <p className="mt-1.5 text-lg font-normal tracking-[0.18em] text-[#dec498] lg:text-xl">
+            <p className="mt-1.5 text-lg font-normal tracking-[0.18em] text-[#ead2a8] lg:text-xl">
               - EAU DE PARFUM
             </p>
 
-            {/* Decorative Gold Hairline + Luminous Bead */}
             <div className="my-5 flex items-center">
-              <span className="h-px w-36 bg-white/45" />
+              <span className="h-px w-36 bg-white/50" />
               <span className="h-1.5 w-1.5 rounded-full bg-[#e5cfac] shadow-[0_0_8px_rgba(229,207,172,0.85)]" />
             </div>
 
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-white/95">
+            <p className="text-sm font-medium uppercase tracking-[0.2em] text-white">
               Discover Your Signature
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-white/70 lg:text-sm">
+            <p className="mt-2 text-xs leading-relaxed text-white/80 lg:text-sm">
               Notes of Bergamot, Damascus Rose, Aged Oud, and Warm Amber ·{' '}
-              <span className="text-[#e5cfac]">{FLAGSHIP.name}</span>
+              <span className="text-[#f0d8ab]">{FLAGSHIP.name}</span>
             </p>
 
             <div className="mt-6 flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleReserve50}
-                className="group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#f0dbb4] via-[#d7b57c] to-[#c9a365] px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#17120c] shadow-[0_10px_30px_rgba(215,181,124,0.28)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_14px_38px_rgba(215,181,124,0.42)] active:scale-[0.98]"
+                className="group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-r from-[#f0dbb4] via-[#d7b57c] to-[#c9a365] px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#17120c] shadow-[0_10px_30px_rgba(215,181,124,0.3)] [text-shadow:none] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_14px_38px_rgba(215,181,124,0.45)] active:scale-[0.98]"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
                 <span>Order Now | {formatINR(flacon50.price)}</span>
@@ -197,10 +196,10 @@ export function CinematicBottleScroll({
             </div>
           </div>
 
-          {/* DESKTOP LAYER 3: Right Scent Profile Pyramid + Interactive EXPLORE THE NOTES Button */}
+          {/* DESKTOP LAYER 3: Transparent Right Scent Profile Pyramid & Interactive EXPLORE THE NOTES Button */}
           <div
             ref={isStaticMode ? undefined : rightOverlayRef}
-            className={`absolute top-1/2 right-[5%] z-20 hidden w-[290px] -translate-y-1/2 flex-col items-center text-center lg:right-[6%] lg:w-[330px] md:flex ${
+            className={`absolute top-1/2 right-[5%] z-20 hidden w-[290px] -translate-y-1/2 flex-col items-center bg-transparent text-center [text-shadow:0_2px_16px_rgba(0,0,0,0.72)] lg:right-[6%] lg:w-[330px] md:flex ${
               isStaticMode ? 'opacity-100' : ''
             }`}
           >
@@ -208,7 +207,7 @@ export function CinematicBottleScroll({
               SCENT PROFILE
             </h3>
 
-            {/* Interactive 3-Stratum Olfactory Pyramid */}
+            {/* Translucent Interactive Olfactory Pyramid */}
             <div className="relative mt-5 flex w-full flex-col items-center">
               <svg
                 aria-hidden="true"
@@ -217,12 +216,12 @@ export function CinematicBottleScroll({
               >
                 <polygon
                   points="150,4 294,214 6,214"
-                  fill="rgba(255,255,255,0.035)"
-                  stroke="rgba(255,255,255,0.12)"
+                  fill="rgba(255,255,255,0.03)"
+                  stroke="rgba(255,255,255,0.16)"
                   strokeWidth="1"
                 />
-                <line x1="94" y1="84" x2="206" y2="84" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-                <line x1="48" y1="150" x2="252" y2="150" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+                <line x1="94" y1="84" x2="206" y2="84" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
+                <line x1="48" y1="150" x2="252" y2="150" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
               </svg>
 
               <div className="relative z-10 flex w-full flex-col">
@@ -235,18 +234,18 @@ export function CinematicBottleScroll({
                       onMouseEnter={() => setActiveTier(s.key)}
                       onMouseLeave={() => setActiveTier(null)}
                       onClick={() => openPerfumeModal(FLAGSHIP.id)}
-                      className="flex h-[70px] w-full cursor-pointer flex-col items-center justify-center px-3 transition-transform duration-200 hover:scale-[1.03] focus:outline-none"
+                      className="flex h-[70px] w-full cursor-pointer flex-col items-center justify-center bg-transparent px-3 transition-transform duration-200 hover:scale-[1.03] focus:outline-none"
                     >
                       <span
                         className={`font-mono-index text-[10px] font-semibold uppercase tracking-[0.22em] transition-colors ${
-                          isHighlighted ? 'text-[#f4dfb0]' : 'text-[#c9a875]'
+                          isHighlighted ? 'text-[#f4dfb0]' : 'text-[#dcc08e]'
                         }`}
                       >
                         {s.tier}
                       </span>
                       <span
                         className={`mt-1 text-xs transition-colors ${
-                          isHighlighted ? 'text-white' : 'text-white/85'
+                          isHighlighted ? 'text-white' : 'text-white/90'
                         }`}
                       >
                         {s.notes}
@@ -260,7 +259,7 @@ export function CinematicBottleScroll({
             <button
               type="button"
               onClick={() => openPerfumeModal(FLAGSHIP.id)}
-              className="mt-6 cursor-pointer rounded-full border border-white/40 bg-white/[0.04] px-7 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-white backdrop-blur-md transition-all duration-300 hover:border-[#e5cfac] hover:bg-[#e5cfac]/15 hover:text-[#f4dfb0] active:scale-[0.98]"
+              className="mt-6 cursor-pointer rounded-full border border-white/45 bg-white/[0.04] px-7 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-white backdrop-blur-sm transition-all duration-300 hover:border-[#e5cfac] hover:bg-[#e5cfac]/15 hover:text-[#f4dfb0] active:scale-[0.98]"
             >
               Explore The Notes
             </button>
@@ -279,14 +278,14 @@ export function CinematicBottleScroll({
                     key={ch.id}
                     type="button"
                     onClick={() => jumpToChapter(ch.progress)}
-                    className="group flex cursor-pointer items-center gap-2 focus:outline-none"
+                    className="group flex cursor-pointer items-center gap-2 bg-transparent focus:outline-none"
                     aria-label={`Jump to chapter ${ch.code}: ${ch.label}`}
                   >
                     <span
                       className={`font-mono-index text-[9px] uppercase tracking-[0.18em] transition-opacity ${
                         isActive
                           ? 'text-[#f0d8ab] opacity-90'
-                          : 'text-white/40 opacity-0 group-hover:opacity-90'
+                          : 'text-white/45 opacity-0 group-hover:opacity-90'
                       }`}
                     >
                       {ch.code} · {ch.label}
@@ -295,7 +294,7 @@ export function CinematicBottleScroll({
                       className={`block rounded-full transition-all ${
                         isActive
                           ? 'h-5 w-1.5 bg-[#e5cfac] shadow-[0_0_10px_rgba(229,207,172,0.55)]'
-                          : 'h-2 w-1.5 bg-white/30 group-hover:bg-white/65'
+                          : 'h-2 w-1.5 bg-white/35 group-hover:bg-white/70'
                       }`}
                     />
                   </button>
@@ -304,14 +303,14 @@ export function CinematicBottleScroll({
             </nav>
           )}
 
-          {/* Mobile Responsive Interactive Control Card (sits cleanly below pure canvas showcase) */}
+          {/* Mobile Translucent Responsive Overlay (no heavy opaque black card) */}
           <div className="pointer-events-none absolute right-0 bottom-20 left-0 z-20 px-4 md:hidden">
-            <div className="pointer-events-auto rounded-2xl border border-white/15 bg-[#0d0a0f]/92 p-3.5 shadow-2xl backdrop-blur-xl">
+            <div className="pointer-events-auto rounded-2xl border border-white/15 bg-black/30 p-3.5 shadow-xl backdrop-blur-md [text-shadow:0_1px_10px_rgba(0,0,0,0.75)]">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono-index text-[10px] uppercase tracking-[0.18em] text-[#d4af37]">
+                <span className="font-mono-index text-[10px] uppercase tracking-[0.18em] text-[#e5cfac]">
                   {activeMeta.code} · {activeMeta.label}
                 </span>
-                <span className="text-xs font-semibold text-[#e5cfac]">
+                <span className="text-xs font-semibold text-[#f0d8ab]">
                   {flacon50.volume} · {formatINR(flacon50.price)}
                 </span>
               </div>
@@ -319,11 +318,11 @@ export function CinematicBottleScroll({
               <h1 className="font-serif-display mt-1 text-lg font-semibold text-white">
                 Aura Noir · {FLAGSHIP.name}
               </h1>
-              <p className="mt-0.5 text-[11px] text-white/70">
+              <p className="mt-0.5 text-[11px] text-white/80">
                 Bergamot & saffron over Damascus rose, aged oud, and warm amber resin.
               </p>
 
-              <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="mt-2.5 grid grid-cols-2 gap-2 [text-shadow:none]">
                 <button
                   type="button"
                   onClick={handleReserve50}
@@ -334,14 +333,14 @@ export function CinematicBottleScroll({
                 <button
                   type="button"
                   onClick={() => openPerfumeModal(FLAGSHIP.id)}
-                  className="cursor-pointer whitespace-nowrap rounded-full border border-white/25 bg-white/5 py-2 text-[11px] font-medium uppercase tracking-wider text-white"
+                  className="cursor-pointer whitespace-nowrap rounded-full border border-white/30 bg-white/[0.06] py-2 text-[11px] font-medium uppercase tracking-wider text-white backdrop-blur-sm"
                 >
                   Explore Notes
                 </button>
               </div>
 
               {!isStaticMode && (
-                <div className="mt-3 flex items-center justify-between gap-1 border-t border-white/10 pt-2.5">
+                <div className="mt-3 flex items-center justify-between gap-1 border-t border-white/15 pt-2.5">
                   {CHAPTERS.map((ch) => (
                     <button
                       key={ch.id}
@@ -349,8 +348,8 @@ export function CinematicBottleScroll({
                       onClick={() => jumpToChapter(ch.progress)}
                       className={`flex-1 cursor-pointer rounded-full py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
                         activeChapter === ch.id
-                          ? 'bg-[#e8cda0] text-[#120e09]'
-                          : 'text-white/55 hover:text-white'
+                          ? 'bg-[#e8cda0] text-[#120e09] [text-shadow:none]'
+                          : 'text-white/65 hover:text-white'
                       }`}
                     >
                       {ch.label}
