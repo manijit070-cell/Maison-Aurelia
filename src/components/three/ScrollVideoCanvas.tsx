@@ -4,10 +4,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export const TOTAL_FRAMES = 174;
-export const INITIAL_UNLOCK_FRAMES = 38;
-const STAGE2_BATCH_SIZE = 10;
-const SOURCE_TOP_TRIM = 2;
+export const TOTAL_FRAMES = 72;
+export const INITIAL_UNLOCK_FRAMES = 24;
+const STAGE2_BATCH_SIZE = 8;
+const SOURCE_TOP_TRIM = 0;
 
 function getFramePath(index: number): string {
   const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, index));
@@ -123,6 +123,7 @@ export function ScrollVideoCanvas({
       const ih = img.naturalHeight;
       if (iw <= 0 || ih <= SOURCE_TOP_TRIM) return;
 
+      // Native 4K Blender render starts cleanly at y=0 without video bezel trim
       const sw = iw;
       const sh = ih - SOURCE_TOP_TRIM;
 
